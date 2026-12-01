@@ -76,6 +76,7 @@ pub struct AudioPlugin {
     /// The scale factor applied to the positions of audio sources and listeners for
     /// spatial audio.
     pub default_spatial_scale: SpatialScale,
+    pub output_buffer_size_frames: Option<u32>,
 }
 
 impl Plugin for AudioPlugin {
@@ -92,7 +93,7 @@ impl Plugin for AudioPlugin {
                 PostUpdate,
                 (update_emitter_positions, update_listener_positions).in_set(AudioPlaybackSystems),
             )
-            .init_resource::<AudioOutput>();
+            .insert_resource(AudioOutput::open(self.output_buffer_size_frames));
 
         #[cfg(any(feature = "mp3", feature = "flac", feature = "wav", feature = "vorbis"))]
         {

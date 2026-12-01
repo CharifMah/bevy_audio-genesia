@@ -17,9 +17,19 @@ pub(crate) struct AudioOutput {
     stream: Option<MixerDeviceSink>,
 }
 
-impl Default for AudioOutput {
-    fn default() -> Self {
-        let stream = DeviceSinkBuilder::open_default_sink()
+impl AudioOutput {
+    pub(crate) fn open(pOutputBufferSizeFrames: Option<u32>) -> Self {
+        let lSink = match pOutputBufferSizeFrames {
+            None => DeviceSinkBuilder::open_default_sink(),
+            Some(lFrames) => {
+                let lBufferSize = rodio::cpal::BufferSize::Fixed(lFrames);
+                DeviceSinkBuilder::from_default_device()
+                    .map(|lBuilder| lBuilder.with_buffer_size(lBufferSize))
+                    .and_then(|lBuilder| lBuilder.open_stream())
+                    .or_else(|_err| DeviceSinkBuilder::open_default_sink())
+            }
+        };
+        let stream = lSink
             .inspect_err(|_err| {
                 warn!("No audio device found.");
             })
